@@ -1,3 +1,4 @@
+from PIL.TiffTags import lookup
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -34,13 +35,19 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
 from django.contrib.admin.views.decorators import staff_member_required
-
+ 
 
 from django.contrib import messages
 
 from django.utils import timezone
 from django.db.models import Q
 from django.core.paginator import Paginator
+
+import time
+import logging
+
+logger=logging.getLogger(__name__)
+
 def formatduration(duration):
     td=isodate.parse_duration(duration)
     total=int(td.total_seconds())
@@ -65,9 +72,14 @@ class SummeryView(APIView):
             video_id=extract_video_id(yt_url)
             thumbnail_url=f"https://img.youtube.com/vi/{video_id}/maxresdefault.jpg"
             print(targeted_language)
-
+            total_time=time.perf_counter()
             try:
+                start = time.perf_counter()
                 transcript_text=extract_transcrip_details(video_id,targeted_language)
+                logger.info(
+                    "Transcript extraction: %.2fs",
+                    time.perf_counter()-start
+                )
                 if not transcript_text:
                     return Response({"error":"Transcript not available for this video."}, status=status.HTTP_404_NOT_FOUND)
                 Select_prompt_template=summary_prompt.get(summary_type,summary_prompt['standard'])
@@ -75,16 +87,40 @@ class SummeryView(APIView):
                     final_prompt=Select_prompt_template.format(summary_language=targeted_language)
                 else:
                     final_prompt=Select_prompt_template
-             
+
+                logger.info("Prompt preparation: %.2fs",
+                time.perf_counter()-start)
+
+                start=time.perf_counter()
+
                 summary=gen_gemini_content(transcript_text,final_prompt)
+                logger.info("Gemini generation: %.2fs",
+                            time.perf_counter() - start)
                 overall_result=overall_sentiment(transcript_text)
+                
+                logger.info(
+                    "Overall sentiment: %.2fs",
+                    time.perf_counter() - start
+                        )
+
+                start = time.perf_counter()
+
                 sentence_result=summary_sentiments(summary)
+
+                logger.info( "Sentence sentiment: %.2fs",time.perf_counter()-start)
+                start=time.perf_counter()
                 details=get_video_details(video_id)
                 if details is None:
                     return Response(
                         {'error':'could not fetch the video details'},
                         status=status.HTTP_404_NOT_FOUND
                     )
+                logger.info("Video details: %.2fs",time.perf_counter()-start)
+
+                logger.info(
+                            "TOTAL REQUEST TIME: %.2fs",
+                            time.perf_counter() - total_time
+                            )
                 
                 saved_summry=Summary.objects.create(
                 user=request.user,
@@ -131,6 +167,7 @@ class SummeryView(APIView):
                 )
             
             except Exception as e:
+                logger.exception('summirization failed ')
                 print(f'{e}')
                 return Response({"error":f" {e} "}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
