@@ -1,11 +1,14 @@
 # all the ai functinalities are here
+import dis
 import os 
 import re 
 from youtube_transcript_api import YouTubeTranscriptApi
 from urllib.parse import urlparse, parse_qs
 from google import genai
 from dotenv import load_dotenv
+from google.genai import types
 load_dotenv()
+import time
 
 SUMMARY_language="english"
 
@@ -103,6 +106,13 @@ def extract_transcrip_details(video_id, targeted_language):
             video_id,
             languages=languages
         )
+        print("Total transcript segments:", len(fetch))
+
+        print(
+        "Video duration:",
+        fetch[-1].start + fetch[-1].duration,
+        "seconds"
+)
 
         transcript = " ".join(item.text for item in fetch)
         return transcript
@@ -110,10 +120,38 @@ def extract_transcrip_details(video_id, targeted_language):
     except Exception as e:
         print(f"Error fetching transcription: {e}")
         return None
-client=genai.Client(api_key=os.getenv('API_KEY'))
+client=genai.Client(api_key=os.getenv('API_KEY3'))
+
 def gen_gemini_content(transcribe_text,prompt):
-    reponse=client.models.generate_content(
-        model="gemini-3.5-flash",
-        contents=f"{prompt}\n\n{transcribe_text}",
+    model='gemini-3.5-flash-lite'
+    contents=f'{prompt}\n\n{transcribe_text}'
+    start=time.perf_counter()
+    
+    responce =client.models.generate_content(
+        model=model,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            thinking_config=types.ThinkingConfig(
+                thinking_level='MINIMAL'
+            ),
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                disable=True
+            )
+        )
     )
-    return reponse.text
+
+    generation_time=time.perf_counter()-start
+
+    print('gemini geration time',round(generation_time,2),'seconds')
+    metadata=responce.usage_metadata
+    if metadata:
+        print("Input tokens:", metadata.prompt_token_count)
+        print("Output tokens:", metadata.candidates_token_count)
+        print("Thought tokens:", metadata.thoughts_token_count)
+        print("Total tokens:", metadata.total_token_count)
+
+    if responce.candidates:
+          print("Finish reason:", responce.candidates[0].finish_reason)  
+    print("Output characters:", len(responce.text or ""))
+
+    return responce.text

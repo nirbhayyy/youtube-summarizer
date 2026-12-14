@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.shortcuts import render,redirect
-from . serializers import summaryreqserializer
+from .  serializers import summaryreqserializer
 from . utils import gen_gemini_content,extract_transcrip_details,extract_video_id
 from django.contrib.auth import login,logout,authenticate
 from django.contrib.auth.models import User
@@ -47,6 +47,11 @@ import time
 import logging
 
 logger=logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
 
 def formatduration(duration):
     td=isodate.parse_duration(duration)
@@ -72,7 +77,7 @@ class SummeryView(APIView):
             video_id=extract_video_id(yt_url)
             thumbnail_url=f"https://img.youtube.com/vi/{video_id}/maxresdefault.jpg"
             print(targeted_language)
-            total_time=time.perf_counter()
+            total_start=time.perf_counter()
             try:
                 start = time.perf_counter()
                 transcript_text=extract_transcrip_details(video_id,targeted_language)
@@ -81,7 +86,8 @@ class SummeryView(APIView):
                     time.perf_counter()-start
                 )
                 if not transcript_text:
-                    return Response({"error":"Transcript not available for this video."}, status=status.HTTP_404_NOT_FOUND)
+                   return Response({"error":"Transcript not available for this video."}, status=status.HTTP_404_NOT_FOUND)
+                start=time.perf_counter()
                 Select_prompt_template=summary_prompt.get(summary_type,summary_prompt['standard'])
                 if '{summary_language}' in Select_prompt_template:
                     final_prompt=Select_prompt_template.format(summary_language=targeted_language)
@@ -96,6 +102,7 @@ class SummeryView(APIView):
                 summary=gen_gemini_content(transcript_text,final_prompt)
                 logger.info("Gemini generation: %.2fs",
                             time.perf_counter() - start)
+                start=time.perf_counter()
                 overall_result=overall_sentiment(transcript_text)
                 
                 logger.info(
@@ -119,7 +126,7 @@ class SummeryView(APIView):
 
                 logger.info(
                             "TOTAL REQUEST TIME: %.2fs",
-                            time.perf_counter() - total_time
+                            time.perf_counter() - total_start
                             )
                 
                 saved_summry=Summary.objects.create(
