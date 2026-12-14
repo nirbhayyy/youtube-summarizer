@@ -10,6 +10,8 @@ from google.genai import types
 load_dotenv()
 import time
 
+from collections import Counter
+client=genai.Client(api_key=os.getenv('API_KEY'))
 SUMMARY_language="english"
 
 prompt = f"""
@@ -95,6 +97,12 @@ def extract_video_id(url):
     return None
 
 
+def clean_transcripts(transcript):
+    transcript=re.sub(f'\s+',' ',transcript)
+    transcript=transcript.strip()
+
+    return transcript
+
 def extract_transcrip_details(video_id, targeted_language):
     try:
         if targeted_language.lower() == "english":
@@ -106,7 +114,29 @@ def extract_transcrip_details(video_id, targeted_language):
             video_id,
             languages=languages
         )
+
         print("Total transcript segments:", len(fetch))
+
+        # Step 2: Check duplicate segments
+        texts = [item.text.strip() for item in fetch]
+
+        duplicates = {
+            text: count
+            for text, count in Counter(texts).items()
+            if count > 1
+        }
+
+        print("Unique segments:", len(set(texts)))
+        print("Repeated segment count:", sum(duplicates.values()))
+        print("Repeated segment examples:", list(duplicates.items())[:10])
+        print("\nFirst 15 transcript segments:")
+        for item in fetch[:16]:
+            print(repr(item.text))
+        
+        print("\nLast 10 transcript segments:")
+        for item in fetch[-10:]:
+             print(repr(item.text))
+        
 
         print(
         "Video duration:",
@@ -115,12 +145,21 @@ def extract_transcrip_details(video_id, targeted_language):
 )
 
         transcript = " ".join(item.text for item in fetch)
-        return transcript
+        
+
+        clean_transcript=clean_transcripts(transcript)
+
+        
+
+        return clean_transcript
 
     except Exception as e:
         print(f"Error fetching transcription: {e}")
         return None
-client=genai.Client(api_key=os.getenv('API_KEY3'))
+
+
+
+
 
 def gen_gemini_content(transcribe_text,prompt):
     model='gemini-3.5-flash-lite'
