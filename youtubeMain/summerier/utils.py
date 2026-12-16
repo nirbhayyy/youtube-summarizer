@@ -1,4 +1,5 @@
 # all the ai functinalities are here
+from traceback import print_tb
 import dis
 import os 
 import re 
@@ -11,7 +12,7 @@ load_dotenv()
 import time
 
 from collections import Counter
-client=genai.Client(api_key=os.getenv('API_KEY'))
+client=genai.Client(api_key=os.getenv('API_KEY4'))
 SUMMARY_language="english"
 
 prompt = f"""
@@ -83,6 +84,9 @@ Summarize the overall message of the video in one concise paragraph.
 """
 YTAPI=YouTubeTranscriptApi()
 
+
+
+
 def extract_video_id(url):
     parse=urlparse(url)
 
@@ -95,6 +99,55 @@ def extract_video_id(url):
     if parse.hostname=="youtube.be":
         return parse.path.lstrip('/') # this get url id in shared youtube link
     return None
+
+
+
+def create_transcript_chunks(fetch,max_chars=40000):
+    chunks=[]
+    currunt_chars=0
+    currunt_segment=[]
+
+    for item in fetch:
+        text=item.text.strip()
+
+        if not text:
+            continue
+
+        segment=f'[{item.start:.2f}s] {text}'
+
+        if currunt_segment and currunt_chars + len(segment)>max_chars:
+            chunks.append(" ".join(currunt_segment))
+            currunt_segment=[]
+            currunt_chars=0
+        currunt_segment.append(segment)
+        currunt_chars+=len(segment)
+    
+    if currunt_segment:
+        chunks.append(" ".join(currunt_segment))
+
+    return chunks
+
+def count_chunk_token(chunks):
+    model="gemini-3.5-flash-lite"
+
+    total_tokens=0
+
+    for index,chunk in enumerate(chunks):
+        response=client.models.count_tokens(
+            model=model,
+            contents=chunk
+        )
+
+        token=response.total_tokens
+        total_tokens+=token
+
+        print( f"Chunk {index + 1}: "
+            f"{len(chunk)} characters | "
+            f"{token} tokens")
+    print('Total Transcript tokens',total_tokens)
+
+    return total_tokens
+
 
 
 def clean_transcripts(transcript):
@@ -115,6 +168,18 @@ def extract_transcrip_details(video_id, targeted_language):
             languages=languages
         )
 
+        chunks=create_transcript_chunks(fetch,max_chars=40000)
+        total_tokens=count_chunk_token(chunks)
+        print('Total Chunks',len(chunks))
+
+        for index,chunk in enumerate(chunks):
+            print(
+                f'Chunks : {index+1} :'
+                f'{len(chunk)} charater'
+            )
+        print('First Chunk preview',chunks[0][:300])
+        print('last chunk Preview',chunks[-1][-300:])
+
         print("Total transcript segments:", len(fetch))
 
         # Step 2: Check duplicate segments
@@ -126,25 +191,25 @@ def extract_transcrip_details(video_id, targeted_language):
             if count > 1
         }
 
-        print("Unique segments:", len(set(texts)))
-        print("Repeated segment count:", sum(duplicates.values()))
-        print("Repeated segment examples:", list(duplicates.items())[:10])
-        print("\nFirst 15 transcript segments:")
-        for item in fetch[:16]:
-            print(repr(item.text))
+#         print("Unique segments:", len(set(texts)))
+#         print("Repeated segment count:", sum(duplicates.values()))
+#         print("Repeated segment examples:", list(duplicates.items())[:10])
+#         print("\nFirst 15 transcript segments:")
+#         for item in fetch[:16]:
+#             print(repr(item.text))
         
-        print("\nLast 10 transcript segments:")
-        for item in fetch[-10:]:
-             print(repr(item.text))
+#         print("\nLast 10 transcript segments:")
+#         for item in fetch[-10:]:
+#              print(repr(item.text))
         
 
-        print(
-        "Video duration:",
-        fetch[-1].start + fetch[-1].duration,
-        "seconds"
-)
+#         print(
+#         "Video duration:",
+#         fetch[-1].start + fetch[-1].duration,
+#         "seconds"
+# )
 
-        transcript = " ".join(item.text for item in fetch)
+        transcript = " ".join(item.text for item in fetch if item.text.strip())
         
 
         clean_transcript=clean_transcripts(transcript)
