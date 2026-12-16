@@ -1,21 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 :root {
-  --bg: #14171c;
-  --surface: #1b1f26;
-  --surface-raised: #232830;
-  --border: #2e3542;
-  --text: #edeef0;
-  --text-muted: #8b93a1;
-  --accent: #f2a93b;
-  --error: #e5654a;
-  --radius: 10px;
-  --font-display: 'Fraunces', Georgia, serif;
+  --bg: #fdf3e3;
+  --paper: #fffaf1;
+  --surface-raised: #fbe9c9;
+  --ink: #1c1a17;
+  --text: #1c1a17;
+  --text-muted: #5f5a52;
+  --coral: #f0553c;
+  --coral-dark: #d9432c;
+  --yellow: #fbc531;
+  --green: #2fa97a;
+  --error: #d9432c;
+  --border: 2px solid var(--ink);
+  --radius: 14px;
+  --font-display: 'Pixelify Sans', 'Courier New', monospace;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -23,51 +29,74 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(28, 26, 23, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
   color: var(--text);
   font-family: var(--font-body);
   padding: 24px;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* --- Card styled like a browser window --- */
 .container {
   width: 100%;
-  max-width: 420px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  max-width: 440px;
+  background: var(--paper);
+  border: var(--border);
   border-radius: var(--radius);
-  padding: 40px 36px;
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 68px 36px 36px;
   position: relative;
+  overflow: hidden;
 }
 
 .container::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 24px;
-  right: 24px;
-  height: 4px;
-  background-image: radial-gradient(circle, var(--bg) 1.4px, transparent 1.5px);
-  background-size: 12px 4px;
-  background-repeat: repeat-x;
-  opacity: 0.55;
+  left: 0;
+  right: 0;
+  height: 36px;
+  background:
+    radial-gradient(circle at 20px 18px, var(--coral) 0 5px, var(--ink) 5px 6.5px, transparent 7px),
+    radial-gradient(circle at 40px 18px, var(--yellow) 0 5px, var(--ink) 5px 6.5px, transparent 7px),
+    radial-gradient(circle at 60px 18px, var(--green) 0 5px, var(--ink) 5px 6.5px, transparent 7px),
+    var(--bg);
+  border-bottom: var(--border);
 }
 
 h2 {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.6rem;
-  margin: 0 0 28px;
+  font-size: 2.4rem;
+  line-height: 1.05;
+  margin: 0 0 26px;
   text-align: center;
 }
 
+h2::after {
+  content: '';
+  display: block;
+  width: 80px;
+  height: 8px;
+  margin: 14px auto 0;
+  background: var(--coral);
+  border: var(--border);
+  border-radius: 999px;
+}
+
+/* --- Errors --- */
 .error {
-  background: rgba(229, 101, 74, 0.12);
-  border: 1px solid rgba(229, 101, 74, 0.4);
+  background: #ffe3dc;
+  border: var(--border);
+  border-radius: 10px;
   color: var(--error);
-  border-radius: 8px;
+  font-weight: 600;
   padding: 10px 14px;
   font-size: 0.85rem;
   margin-bottom: 20px;
+  box-shadow: 3px 3px 0 var(--ink);
 }
 
 .error ul {
@@ -75,48 +104,63 @@ h2 {
   padding-left: 1.2em;
 }
 
+/* --- Form --- */
 form {
   display: flex;
   flex-direction: column;
+  gap: 14px;
 }
 
 /* Django's form.as_p wraps each field in <p> */
 form p {
-  margin: 0 0 14px;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 form label {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 form input,
 form select {
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
-  color: var(--text);
+  background: #fff;
+  border: var(--border);
+  border-radius: 999px;
+  padding: 12px 18px;
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 0.92rem;
   outline: none;
   width: 100%;
-  transition: border-color 0.15s ease;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+
+form input::placeholder {
+  color: #8a8478;
 }
 
 form input:focus,
 form select:focus {
-  border-color: var(--accent);
+  background: #fffdf5;
+  box-shadow: 3px 3px 0 var(--yellow), 3px 3px 0 2px var(--ink);
 }
 
 form .helptext {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  opacity: 0.8;
+  line-height: 1.4;
+}
+
+form .helptext ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
 }
 
 form ul.errorlist {
@@ -124,44 +168,64 @@ form ul.errorlist {
   margin: 0;
   padding: 0;
   color: var(--error);
+  font-weight: 600;
   font-size: 0.8rem;
 }
 
+/* --- Button --- */
 button[type="submit"] {
-  margin-top: 8px;
-  background: var(--accent);
-  color: #1a1305;
-  border: none;
-  border-radius: 8px;
-  padding: 12px;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 0.95rem;
+  margin-top: 6px;
+  background: var(--coral);
+  color: #fff;
+  border: var(--border);
+  border-radius: 999px;
+  padding: 13px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
 }
 
 button[type="submit"]:hover {
-  background: #ffbb52;
+  background: var(--coral-dark);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 button[type="submit"]:active {
-  transform: scale(0.98);
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
 }
 
-p.register-footer,
-.container > p {
+/* --- Footer text + links --- */
+.container>p {
   text-align: center;
   color: var(--text-muted);
-  font-size: 0.88rem;
-  margin: 24px 0 0;
+  font-size: 0.9rem;
+  margin: 26px 0 0;
 }
 
 a {
-  color: var(--accent);
+  color: var(--coral);
+  font-weight: 700;
   text-decoration: none;
+  border-bottom: 2px solid var(--yellow);
 }
 
 a:hover {
-  text-decoration: underline;
+  color: var(--coral-dark);
+  background: var(--yellow);
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 64px 22px 28px;
+  }
+
+  h2 {
+    font-size: 2rem;
+  }
 }

@@ -12,7 +12,7 @@ load_dotenv()
 import time
 
 from collections import Counter
-client=genai.Client(api_key=os.getenv('API_KEY4'))
+client=genai.Client(api_key=os.getenv('API_KEY_CODEX'))
 SUMMARY_language="english"
 
 prompt = f"""
@@ -128,7 +128,7 @@ def create_transcript_chunks(fetch,max_chars=40000):
     return chunks
 
 def count_chunk_token(chunks):
-    model="gemini-3.5-flash-lite"
+    model="gemini-3.5-flash"
 
     total_tokens=0
 
@@ -227,7 +227,7 @@ def extract_transcrip_details(video_id, targeted_language):
 
 
 def gen_gemini_content(transcribe_text,prompt):
-    model='gemini-3.5-flash-lite'
+    model='gemini-3.5-flash'
     contents=f'{prompt}\n\n{transcribe_text}'
     start=time.perf_counter()
     
